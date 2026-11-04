@@ -24,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -51,6 +52,59 @@ public class ReportBuilderTest {
         assertTrue(content.contains("\"email-address\": 2.0"));
         assertTrue(content.contains("\"magnitudeScore\": 4.0"));
         assertTrue(content.contains("\"densityScore\": 0.04"));
+    }
+
+    @Test
+    public void testHtmlReportListsFailedFiles() throws Exception {
+        final PhinderReport report = createTestReport();
+        report.addFailedFile("/data/<b>scan.png", "OCR failed");
+        final File reportFile = tempDir.resolve("report.html").toFile();
+
+        // A minimum risk that filters out every scanned file must not hide the failures.
+        ReportBuilder.generateHtmlReport(report, reportFile, new ReportOptions(ReportOptions.SortBy.RISK, 1000, 20));
+
+        final String content = FileUtils.readFileToString(reportFile, StandardCharsets.UTF_8);
+        assertTrue(content.contains("1 file(s) could not be scanned"), content);
+        assertTrue(content.contains("/data/&lt;b&gt;scan.png"), content);
+        assertFalse(content.contains("/data/<b>scan.png"), content);
+        assertTrue(content.contains("OCR failed"), content);
+    }
+
+    @Test
+    public void testHtmlReportEscapesFileNames() throws Exception {
+        final PhinderReport report = new PhinderReport();
+        report.addFileResult("/data/<img src=x onerror=alert(1)>.txt", Collections.emptyList(), 10);
+        final File reportFile = tempDir.resolve("report.html").toFile();
+
+        ReportBuilder.generateHtmlReport(report, reportFile);
+
+        final String content = FileUtils.readFileToString(reportFile, StandardCharsets.UTF_8);
+        assertFalse(content.contains("<img"), content);
+        assertTrue(content.contains("/data/&lt;img src=x onerror=alert(1)&gt;.txt"), content);
+    }
+
+    @Test
+    public void testHtmlReportOmitsFailureSectionWhenNothingFailed() throws Exception {
+        final File reportFile = tempDir.resolve("report.html").toFile();
+
+        ReportBuilder.generateHtmlReport(createTestReport(), reportFile);
+
+        final String content = FileUtils.readFileToString(reportFile, StandardCharsets.UTF_8);
+        assertFalse(content.contains("could not be scanned"), content);
+        assertTrue(content.contains("Files Failed"), content);
+    }
+
+    @Test
+    public void testJsonReportListsFailedFiles() throws Exception {
+        final PhinderReport report = createTestReport();
+        report.addFailedFile("/data/scan.png", "OCR failed");
+        final File reportFile = tempDir.resolve("report.json").toFile();
+
+        ReportBuilder.generateJsonReport(report, reportFile, new ReportOptions(ReportOptions.SortBy.RISK, 1000, 20));
+
+        final String content = FileUtils.readFileToString(reportFile, StandardCharsets.UTF_8);
+        assertTrue(content.contains("\"filesFailed\": 1"), content);
+        assertTrue(content.contains("\"/data/scan.png\": \"OCR failed\""), content);
     }
 
     @Test

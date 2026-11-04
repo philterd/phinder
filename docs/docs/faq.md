@@ -15,7 +15,7 @@ Phinder supports a wide range of formats including:
 - Comma-Separated Values (`.csv`)
 - Rich Text Format (`.rtf`)
 - Email Messages (`.eml`, `.msg`)
-- Images (`.png`, `.jpg`, `.tiff`) via OCR
+- Images (`.png`, `.jpg`, `.jpeg`) via OCR
 
 ### How do I define what PII to look for?
 
@@ -53,7 +53,7 @@ Phinder always generates both HTML (`.html`) and JSON (`.json`) reports.
 
 ### How is OCR handled for images?
 
-Phinder uses Tesseract for OCR. You may need to set the `TESSDATA_PREFIX` environment variable to the directory containing your Tesseract language data files (e.g., `eng.traineddata`).
+Phinder uses Tesseract for OCR on images and on PDF pages that yield fewer than 10 characters of text and contain an image, such as scanned pages. A page with 10 or more characters of text is not sent to OCR, even if it also contains a scanned image. You may need to set the `TESSDATA_PREFIX` environment variable to the directory containing your Tesseract language data files (e.g., `eng.traineddata`).
 
 ### Does Phinder require an internet connection?
 

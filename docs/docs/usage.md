@@ -80,7 +80,7 @@ On the next run, use `--skip-unchanged` to skip any file that hasn't changed (ba
 java -jar phinder.jar -i /path/to/data --skip-unchanged
 ```
 
-Phinder will compare the file names and hash values in the MongoDB database to determine if a file can be skipped. The count of skipped files will be included in the reports.
+Phinder will compare the file names and hash values in the MongoDB database to determine if a file can be skipped. The count of skipped files will be included in the reports. A hash is recorded only after a file is scanned successfully, so a file that failed is retried on the next run.
 
 When using the scan log, Phinder also stores a timestamped copy of the scan results in a `reports` collection in the MongoDB database. This allows for historical tracking of scan results.
 

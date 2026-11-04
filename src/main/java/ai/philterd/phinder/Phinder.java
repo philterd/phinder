@@ -54,14 +54,19 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.Callable;
-import java.util.stream.Stream;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Command(name = "phinder", mixinStandardHelpOptions = true, version = "phinder 1.0.0",
         description = "Identifies PII in text using Phileas.")
@@ -166,7 +171,6 @@ public class Phinder implements Callable<Integer> {
         );
 
         int exitCode = 0;
-        int skippedCount = 0;
         final PhinderReport report = new PhinderReport();
 
         ScanLog scanLog = null;
@@ -229,6 +233,7 @@ public class Phinder implements Callable<Integer> {
             for (final File inputFile : inputFiles) {
                 if (!inputFile.exists()) {
                     System.err.println("Input file/directory does not exist: " + inputFile.getAbsolutePath());
+                    report.addFailedFile(inputFile.getAbsolutePath(), "Input file or directory does not exist.");
                     exitCode = 1;
                     continue;
                 }
@@ -238,41 +243,22 @@ public class Phinder implements Callable<Integer> {
                 }
 
                 if (inputFile.isDirectory()) {
-                    try (final Stream<Path> stream = recursive ? Files.walk(inputFile.toPath()) : Files.walk(inputFile.toPath(), 1)) {
-                        // Process files directly from the stream to handle millions of files without memory issues
-                        final Iterable<Path> iterable = stream::iterator;
-                        for (final Path path : iterable) {
-                            if (Files.isRegularFile(path)) {
-                                final File file = path.toFile();
-                                if (processFileWithCheck(file, processors, policy, report, scanLog)) {
-                                    exitCode = 1;
-                                } else if (skipUnchanged && scanLog != null) {
-                                    final String hash = getFileHash(file);
-                                    final String previousHash = scanLog.getFileHash(file.getAbsolutePath());
-                                    if (hash.equals(previousHash)) {
-                                        skippedCount++;
-                                    }
-                                }
-                            }
+                    try {
+                        if (scanDirectory(inputFile.toPath(), processors, policy, report, scanLog)) {
+                            exitCode = 1;
                         }
                     } catch (final IOException e) {
                         System.err.println("Failed to walk directory: " + inputFile.getAbsolutePath() + " - " + e.getMessage());
+                        report.addFailedFile(inputFile.getAbsolutePath(), failureReason("Directory walk stopped early", e));
                         exitCode = 1;
                     }
                 } else {
                     if (processFileWithCheck(inputFile, processors, policy, report, scanLog)) {
                         exitCode = 1;
-                    } else if (skipUnchanged && scanLog != null) {
-                        final String hash = getFileHash(inputFile);
-                        final String previousHash = scanLog.getFileHash(inputFile.getAbsolutePath());
-                        if (hash.equals(previousHash)) {
-                            skippedCount++;
-                        }
                     }
                 }
             }
 
-            report.setSkippedFiles(skippedCount);
             generateReport(report);
 
             if (emitPolicyFile != null) {
@@ -290,7 +276,50 @@ public class Phinder implements Callable<Integer> {
 
     }
 
-    private boolean processFileWithCheck(final File inputFile, final List<DocumentProcessor> processors, final Policy policy, final PhinderReport report, final ScanLog scanLog) {
+    // Visits files one at a time, so millions of files do not have to fit in memory. Returns true if
+    // anything failed. A path that cannot be read is recorded and the walk moves on to the next one.
+    private boolean scanDirectory(final Path directory, final List<DocumentProcessor> processors, final Policy policy, final PhinderReport report, final ScanLog scanLog) throws IOException {
+
+        final AtomicBoolean failed = new AtomicBoolean(false);
+
+        Files.walkFileTree(directory, EnumSet.noneOf(FileVisitOption.class), recursive ? Integer.MAX_VALUE : 1, new SimpleFileVisitor<>() {
+
+            @Override
+            public FileVisitResult visitFile(final Path path, final BasicFileAttributes attributes) {
+                if (Files.isRegularFile(path) && processFileWithCheck(path.toFile(), processors, policy, report, scanLog)) {
+                    failed.set(true);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(final Path path, final IOException e) {
+                recordUnreadablePath(path, e);
+                return FileVisitResult.CONTINUE;
+            }
+
+            // Reached with an exception when listing a directory fails partway through.
+            @Override
+            public FileVisitResult postVisitDirectory(final Path path, final IOException e) {
+                if (e != null) {
+                    recordUnreadablePath(path, e);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            private void recordUnreadablePath(final Path path, final IOException e) {
+                System.err.println("Could not read " + path.toAbsolutePath() + ": " + e);
+                report.addFailedFile(path.toAbsolutePath().toString(), failureReason("Could not read", e));
+                failed.set(true);
+            }
+
+        });
+
+        return failed.get();
+
+    }
+
+    boolean processFileWithCheck(final File inputFile, final List<DocumentProcessor> processors, final Policy policy, final PhinderReport report, final ScanLog scanLog) {
 
         final String hash = getFileHash(inputFile);
 
@@ -298,15 +327,19 @@ public class Phinder implements Callable<Integer> {
             final String previousHash = scanLog.getFileHash(inputFile.getAbsolutePath());
             if (hash.equals(previousHash)) {
                 System.out.println("Skipping unchanged file: " + inputFile.getName());
+                report.incrementSkippedFiles();
                 return false;
             }
         }
 
-        if (scanLog != null) {
+        final boolean failed = processFile(inputFile, processors, policy, report);
+
+        // Recorded only on success, so that --skip-unchanged retries a file that failed.
+        if (!failed && scanLog != null) {
             scanLog.putFileHash(inputFile.getAbsolutePath(), hash);
         }
 
-        return processFile(inputFile, processors, policy, report);
+        return failed;
 
     }
 
@@ -333,7 +366,22 @@ public class Phinder implements Callable<Integer> {
 
     }
 
-    private boolean processFile(final File inputFile, final List<DocumentProcessor> processors, final Policy policy, final PhinderReport report) {
+    // The reason stored in reports. Exception messages stay on stderr: a parser's message can quote
+    // the document it was reading, and reports are kept and shared. Class names cannot.
+    static String failureReason(final String description, final Throwable failure) {
+        Throwable root = failure;
+        // Bounded because a cycle in the cause chain would otherwise never end.
+        for (int depth = 0; depth < 32 && root.getCause() != null; depth++) {
+            root = root.getCause();
+        }
+
+        final String type = failure.getClass().getName();
+        return root == failure
+                ? description + " (" + type + ")"
+                : description + " (" + type + ", caused by " + root.getClass().getName() + ")";
+    }
+
+    boolean processFile(final File inputFile, final List<DocumentProcessor> processors, final Policy policy, final PhinderReport report) {
 
         final Tika tika = new Tika();
         final String mimeType;
@@ -342,6 +390,7 @@ public class Phinder implements Callable<Integer> {
             mimeType = tika.detect(inputFile);
         } catch (final IOException e) {
             System.err.println("Error detecting file type for " + inputFile.getAbsolutePath() + ": " + e.getMessage());
+            report.addFailedFile(inputFile.getAbsolutePath(), failureReason("Error detecting file type", e));
             return true;
         }
 
@@ -352,6 +401,7 @@ public class Phinder implements Callable<Integer> {
 
         if (processor == null) {
             System.err.println("Unsupported file type: " + inputFile.getName());
+            report.addFailedFile(inputFile.getAbsolutePath(), "Unsupported file type: " + mimeType);
             return true;
         }
 
@@ -389,8 +439,10 @@ public class Phinder implements Callable<Integer> {
             }
             System.out.println();
 
-        } catch (final Exception e) {
+        // LinkageError: a missing or incompatible native library, such as for OCR, fails this file, not the scan.
+        } catch (final Exception | LinkageError e) {
             System.err.println("Error processing file " + inputFile.getAbsolutePath() + ": " + e.getMessage());
+            report.addFailedFile(inputFile.getAbsolutePath(), failureReason("Processing failed", e));
             return true;
         }
 

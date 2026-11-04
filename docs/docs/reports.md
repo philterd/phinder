@@ -29,9 +29,14 @@ Every report includes:
 5. **Aggregate Density Score**: Magnitude score divided by total word count across all files.
 6. **Aggregate PII Counts**: Total number of occurrences for each PII type.
 7. **Files Skipped**: The number of files skipped because they hadn't changed since the last scan.
-8. **PII Weights and Severities**: The weights used for the Magnitude Score, and the severity used for each detected PII type in the Risk Score.
-9. **Best Candidates for Redaction Testing**: A table of the highest-scoring files, capped by `--top` (HTML format only).
-10. **Per-file Details**: For each file, the Risk Score and Risk Level, the Magnitude and Density Scores, and the counts of each PII type found.
+8. **Files Failed**: Each path that could not be scanned and why, such as an unsupported file type, an unreadable file, or an OCR failure. See [Files That Could Not Be Scanned](#files-that-could-not-be-scanned).
+9. **PII Weights and Severities**: The weights used for the Magnitude Score, and the severity used for each detected PII type in the Risk Score.
+10. **Best Candidates for Redaction Testing**: A table of the highest-scoring files, capped by `--top` (HTML format only).
+11. **Per-file Details**: For each file, the Risk Score and Risk Level, the Magnitude and Density Scores, and the counts of each PII type found.
+
+## Files That Could Not Be Scanned
+
+A file that fails is not included in any score or count, so it may contain PII that the report does not show. The HTML report lists these files at the top, and the JSON report records them in `filesFailed` (the count) and `failedFiles` (each path and reason). `--min-risk` does not hide them. A reason gives the failure and its exception types, not the exception message, because a parser's message can quote the document it was reading. The full message is printed to stderr only. An unreadable subdirectory is listed as a single entry, and the rest of the directory tree is still scanned. Phinder exits with code 1 when anything could not be scanned.
 
 ## Ordering and Filtering
 

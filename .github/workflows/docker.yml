@@ -1,0 +1,38 @@
+name: Docker
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds the image so a broken Dockerfile fails a pull request. Publishing is
+  # deliberately not done here: images are pushed by a person, by hand.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: philterd/phinder:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # OCR depends on native libraries in the image, which a build does not exercise.
+      - name: Smoke test OCR in the image
+        run: |
+          docker run --rm -v "$PWD/src/test/resources:/data:ro" philterd/phinder:ci \
+            -i /data/ocr-sample.png | tee scan.txt
+          grep -q 'test-ocr@example.com' scan.txt

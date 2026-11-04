@@ -21,7 +21,7 @@ jobs:
         distribution: 'temurin'
         cache: maven
     - name: Build with Maven
-      run: mvn -B package --file pom.xml
+      run: mvn -B verify --file pom.xml
 
   publish-snapshot:
     # Publish a -SNAPSHOT to the Maven Central snapshot repository on every push

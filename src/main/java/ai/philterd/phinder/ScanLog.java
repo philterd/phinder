@@ -92,6 +92,14 @@ public class ScanLog implements AutoCloseable {
         doc.append("report_id", report.getReportId());
         doc.append("timestamp", new Date());
         doc.append("skipped_files", report.getSkippedFiles());
+
+        // A list rather than a document keyed by path: paths contain dots, which are not usable as keys.
+        List<Document> failedFiles = new ArrayList<>();
+        for (Map.Entry<String, String> entry : report.getFailedFiles().entrySet()) {
+            failedFiles.add(new Document("file_path", entry.getKey()).append("reason", entry.getValue()));
+        }
+        doc.append("failed_files", failedFiles);
+
         doc.append("aggregate_magnitude_score", report.getAggregateMagnitudeScore());
         doc.append("aggregate_density_score", report.getAggregateDensityScore());
         doc.append("aggregate_risk_score", report.getAggregateRiskScore());

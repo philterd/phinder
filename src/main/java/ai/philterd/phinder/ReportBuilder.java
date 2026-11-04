@@ -91,6 +91,8 @@ public class ReportBuilder {
         final List<String> files = options.selectFiles(report);
         data.put("filesReported", files.size());
         data.put("filesScanned", report.getPerFileCounts().size());
+        data.put("filesFailed", report.getFailedFiles().size());
+        data.put("failedFiles", report.getFailedFiles());
 
         final Map<String, Object> perFileDetails = new LinkedHashMap<>();
         for (final String fileName : files) {
@@ -108,6 +110,39 @@ public class ReportBuilder {
         final String json = gson.toJson(data);
 
         FileUtils.writeStringToFile(file, json, StandardCharsets.UTF_8);
+    }
+
+    private static String escapeHtml(final String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
+    // Shown first and never filtered by --min-risk: the scores say nothing about these files, so a
+    // low score must not read as an all-clear for them.
+    private static void appendFailedFiles(final StringBuilder sb, final PhinderReport report) {
+        if (report.getFailedFiles().isEmpty()) {
+            return;
+        }
+
+        sb.append("        <section class=\"mb-12 bg-red-50 border border-red-300 rounded-xl p-6\">\n");
+        sb.append(String.format("            <h2 class=\"text-2xl font-bold text-red-800 mb-2\">%d file(s) could not be scanned</h2>\n", report.getFailedFiles().size()));
+        sb.append("            <p class=\"text-sm text-red-800 mb-4\">These may contain PII. They are not included in any score or count in this report.</p>\n");
+        sb.append("            <table class=\"min-w-full divide-y divide-red-200\">\n");
+        sb.append("                <thead>\n");
+        sb.append("                    <tr>\n");
+        sb.append("                        <th class=\"py-2 pr-6 text-left text-xs font-medium text-red-800 uppercase tracking-wider\">File Name</th>\n");
+        sb.append("                        <th class=\"py-2 text-left text-xs font-medium text-red-800 uppercase tracking-wider\">Reason</th>\n");
+        sb.append("                    </tr>\n");
+        sb.append("                </thead>\n");
+        sb.append("                <tbody class=\"divide-y divide-red-200\">\n");
+        for (final Map.Entry<String, String> entry : report.getFailedFiles().entrySet()) {
+            sb.append("                    <tr>\n");
+            sb.append(String.format("                        <td class=\"py-2 pr-6 text-sm font-medium text-gray-900 break-all\">%s</td>\n", escapeHtml(entry.getKey())));
+            sb.append(String.format("                        <td class=\"py-2 text-sm text-gray-700 break-all\">%s</td>\n", escapeHtml(entry.getValue())));
+            sb.append("                    </tr>\n");
+        }
+        sb.append("                </tbody>\n");
+        sb.append("            </table>\n");
+        sb.append("        </section>\n");
     }
 
     // Tailwind classes for each risk band, so a reader can pick out the worst files at a glance.
@@ -155,9 +190,11 @@ public class ReportBuilder {
                 LocalDateTime.ofInstant(Instant.ofEpochMilli(report.getTimestamp()), ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))));
         sb.append("        </header>\n");
 
+        appendFailedFiles(sb, report);
+
         // Aggregate Summary Cards
         final RiskScorer.RiskLevel aggregateRiskLevel = report.getAggregateRiskLevel();
-        sb.append("        <section class=\"grid grid-cols-1 md:grid-cols-4 gap-6 mb-12\">\n");
+        sb.append("        <section class=\"grid grid-cols-1 md:grid-cols-5 gap-6 mb-12\">\n");
         sb.append("            <div class=\"bg-white p-6 rounded-xl shadow-sm border border-gray-100\">\n");
         sb.append("                <h2 class=\"text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2\">Aggregate Risk Score</h2>\n");
         sb.append(String.format("                <p class=\"text-3xl font-bold %s\">%.2f</p>\n",
@@ -176,6 +213,11 @@ public class ReportBuilder {
         sb.append("            <div class=\"bg-white p-6 rounded-xl shadow-sm border border-gray-100\">\n");
         sb.append("                <h2 class=\"text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2\">Files Skipped</h2>\n");
         sb.append(String.format("                <p class=\"text-3xl font-bold text-blue-600\">%d</p>\n", report.getSkippedFiles()));
+        sb.append("            </div>\n");
+        sb.append("            <div class=\"bg-white p-6 rounded-xl shadow-sm border border-gray-100\">\n");
+        sb.append("                <h2 class=\"text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2\">Files Failed</h2>\n");
+        sb.append(String.format("                <p class=\"text-3xl font-bold %s\">%d</p>\n",
+                report.getFailedFiles().isEmpty() ? "text-blue-600" : "text-red-600", report.getFailedFiles().size()));
         sb.append("            </div>\n");
         sb.append("        </section>\n");
 
@@ -211,7 +253,7 @@ public class ReportBuilder {
             for (final String fileName : bestCandidates) {
                 final RiskScorer.RiskLevel level = report.getFileRiskLevel(fileName);
                 sb.append("                        <tr>\n");
-                sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-gray-900 break-all\">%s</td>\n", fileName));
+                sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-gray-900 break-all\">%s</td>\n", escapeHtml(fileName)));
                 sb.append(String.format("                            <td class=\"px-6 py-4 text-sm text-gray-600\">%d</td>\n", report.getPerFileCounts().get(fileName).size()));
                 sb.append(String.format("                            <td class=\"px-6 py-4 text-sm %s font-semibold\">%.2f</td>\n", riskTextClasses(level), report.getFileRiskScore(fileName)));
                 sb.append(String.format("                            <td class=\"px-6 py-4 text-sm\"><span class=\"px-3 py-1 %s text-xs font-semibold rounded-full\">%s</span></td>\n", riskBadgeClasses(level), level.name()));
@@ -268,7 +310,7 @@ public class ReportBuilder {
                         String.format("%.2f - %.2f (avg: %.2f)", stats.getMin(), stats.getMax(), stats.getAverage()) : "N/A";
 
                 sb.append("                        <tr>\n");
-                sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-gray-900\">%s</td>\n", type));
+                sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-gray-900\">%s</td>\n", escapeHtml(type)));
                 sb.append(String.format("                            <td class=\"px-6 py-4 text-sm text-gray-600\">%d</td>\n", count));
                 sb.append(String.format("                            <td class=\"px-6 py-4 text-sm text-gray-600\">%.2f</td>\n", report.getSeverity(type)));
                 sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-red-600\">%.2f</td>\n", typeRisk(report, type, aggregate, aggregateConfidence)));
@@ -294,7 +336,7 @@ public class ReportBuilder {
             final RiskScorer.RiskLevel level = report.getFileRiskLevel(fileName);
             sb.append("            <div class=\"bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-8\">\n");
             sb.append("                <div class=\"bg-gray-50 px-6 py-4 border-b border-gray-100 flex flex-wrap justify-between items-center\">\n");
-            sb.append(String.format("                    <h3 class=\"text-lg font-semibold text-gray-800 break-all mr-4\">%s</h3>\n", fileName));
+            sb.append(String.format("                    <h3 class=\"text-lg font-semibold text-gray-800 break-all mr-4\">%s</h3>\n", escapeHtml(fileName)));
             sb.append("                    <div class=\"flex space-x-4\">\n");
             sb.append(String.format("                        <span class=\"px-3 py-1 %s text-xs font-semibold rounded-full\">Risk: %.2f (%s)</span>\n", riskBadgeClasses(level), report.getFileRiskScore(fileName), level.name()));
             sb.append(String.format("                        <span class=\"px-3 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full\">Magnitude: %.2f</span>\n", report.getFileMagnitudeScore(fileName)));
@@ -336,7 +378,7 @@ public class ReportBuilder {
                             String.format("%.2f - %.2f (avg: %.2f)", stats.getMin(), stats.getMax(), stats.getAverage()) : "N/A";
 
                     sb.append("                        <tr>\n");
-                    sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-gray-900\">%s</td>\n", type));
+                    sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-gray-900\">%s</td>\n", escapeHtml(type)));
                     sb.append(String.format("                            <td class=\"px-6 py-4 text-sm text-gray-600\">%d</td>\n", count));
                     sb.append(String.format("                            <td class=\"px-6 py-4 text-sm text-gray-600\">%.2f</td>\n", report.getSeverity(type)));
                     sb.append(String.format("                            <td class=\"px-6 py-4 text-sm font-medium text-red-600\">%.2f</td>\n", typeRisk(report, type, counts, fileConfStats)));

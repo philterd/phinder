@@ -19,6 +19,7 @@ import ai.philterd.phileas.model.filtering.Span;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -33,6 +34,7 @@ public class PhinderReport {
     private final Map<String, Map<String, ConfidenceStats>> perFileConfidence = new HashMap<>();
     private final long timestamp;
     private final String reportId;
+    private final Map<String, String> failedFiles = new LinkedHashMap<>();
     private int skippedFiles = 0;
 
     public static class ConfidenceStats {
@@ -217,5 +219,19 @@ public class PhinderReport {
 
     public void setSkippedFiles(final int skippedFiles) {
         this.skippedFiles = skippedFiles;
+    }
+
+    public void incrementSkippedFiles() {
+        skippedFiles++;
+    }
+
+    /** Records a path that could not be scanned, so a report does not read as clean for it. */
+    public void addFailedFile(final String filePath, final String reason) {
+        failedFiles.put(filePath, reason);
+    }
+
+    /** The paths that could not be scanned and why. None of them count toward any score. */
+    public Map<String, String> getFailedFiles() {
+        return Collections.unmodifiableMap(failedFiles);
     }
 }

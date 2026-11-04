@@ -2,9 +2,9 @@
 
 ## Requirements
 
-- Java 21 or higher
+- Java 25 or higher
 - Maven 3.x
-- Tesseract OCR (optional, required for processing images)
+- Tesseract OCR (optional, required for processing images and scanned PDFs)
 
 ## Installation
 
