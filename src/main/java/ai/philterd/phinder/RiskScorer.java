@@ -220,13 +220,11 @@ public final class RiskScorer {
         m.put(FilterType.TRACKING_NUMBER.getType(), LOW);
         m.put(FilterType.PHONE_NUMBER_EXTENSION.getType(), LOW);
         m.put(FilterType.HOSPITAL.getType(), LOW);
-        m.put(FilterType.HOSPITAL_ABBREVIATION.getType(), LOW);
 
         // Not identifying on its own.
         m.put(FilterType.LOCATION_CITY.getType(), MINIMAL);
         m.put(FilterType.LOCATION_COUNTY.getType(), MINIMAL);
         m.put(FilterType.LOCATION_STATE.getType(), MINIMAL);
-        m.put(FilterType.STATE_ABBREVIATION.getType(), MINIMAL);
         m.put(FilterType.CURRENCY.getType(), MINIMAL);
         m.put(FilterType.URL.getType(), MINIMAL);
         m.put(FilterType.SECTION.getType(), MINIMAL);

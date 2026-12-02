@@ -104,7 +104,7 @@ public class StarterPolicyGeneratorTest {
                 "currency", "date", "drivers-license-number", "ein", "email-address", "first-name",
                 "hospital", "iban-code", "ip-address", "mac-address",
                 "passport-number", "phone-number", "phone-number-extension",
-                "ssn", "state", "state-abbreviation", "street-address", "surname",
+                "ssn", "state", "street-address", "surname",
                 "tracking-number", "url", "vin", "zip-code");
         assertEquals(expected, StarterPolicyGenerator.supportedTypes());
     }

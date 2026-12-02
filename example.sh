@@ -59,7 +59,7 @@ echo "----------------------------------------------------"
 cat <<EOF > severities.json
 {
   "email-address": 8.0,
-  "state-abbreviation": 0.25
+  "url": 0.25
 }
 EOF
 

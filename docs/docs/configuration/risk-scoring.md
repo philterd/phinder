@@ -40,8 +40,8 @@ Severities are ordinal judgements about how much damage one leaked value does, n
 | 8.0 | `bitcoin-address` |
 | 5.0 | `ein`, `email-address`, `id`, `person`, `pheye`, `phone-number`, `street-address`, `vin` |
 | 3.0 | `age`, `custom-dictionary`, `first-name`, `ip-address`, `surname` |
-| 2.0 | `date`, `hospital`, `hospital-abbreviation`, `mac-address`, `phone-number-extension`, `tracking-number`, `zip-code` |
-| 1.0 | `city`, `county`, `currency`, `other`, `section`, `state`, `state-abbreviation`, `url` |
+| 2.0 | `date`, `hospital`, `mac-address`, `phone-number-extension`, `tracking-number`, `zip-code` |
+| 1.0 | `city`, `county`, `currency`, `other`, `section`, `state`, `url` |
 
 An entity type that is not in this table, such as one produced by a custom identifier in your own policy, gets a severity of 1.0.
 

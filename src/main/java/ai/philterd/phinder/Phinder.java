@@ -680,12 +680,6 @@ public class Phinder implements Callable<Integer> {
         state.setStateFilterStrategies(Collections.singletonList(stateFilterStrategy));
         identifiers.setState(state);
 
-        final StateAbbreviation stateAbbreviation = new StateAbbreviation();
-        final StateAbbreviationFilterStrategy stateAbbreviationFilterStrategy = new StateAbbreviationFilterStrategy();
-        stateAbbreviationFilterStrategy.setStrategy("REDACT");
-        stateAbbreviation.setStateAbbreviationsFilterStrategies(Collections.singletonList(stateAbbreviationFilterStrategy));
-        identifiers.setStateAbbreviation(stateAbbreviation);
-
         final StreetAddress streetAddress = new StreetAddress();
         final StreetAddressFilterStrategy streetAddressFilterStrategy = new StreetAddressFilterStrategy();
         streetAddressFilterStrategy.setStrategy("REDACT");

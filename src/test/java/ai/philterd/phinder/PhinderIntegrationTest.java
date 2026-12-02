@@ -44,6 +44,13 @@ public class PhinderIntegrationTest {
     }
 
     @Test
+    public void testCommonWordsAreNotStateAbbreviations() throws Exception {
+        // The removed state abbreviation filter reported words such as "me", "or", and "in" as states.
+        final List<Span> spans = new Phinder().findPii("Mail me or call in");
+        assertTrue(spans.isEmpty(), "Expected no findings, got " + spans);
+    }
+
+    @Test
     public void testCliHelp() {
         final Phinder phinder = new Phinder();
         final CommandLine cmd = new CommandLine(phinder);

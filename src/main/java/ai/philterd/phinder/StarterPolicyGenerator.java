@@ -202,7 +202,6 @@ public final class StarterPolicyGenerator {
         m.put(FilterType.PHONE_NUMBER_EXTENSION.getType(), "PHONE_NUMBER_EXTENSION");
         m.put(FilterType.SSN.getType(), "SSN");
         m.put(FilterType.LOCATION_STATE.getType(), "STATE");
-        m.put(FilterType.STATE_ABBREVIATION.getType(), "STATE_ABBREVIATION");
         m.put(FilterType.STREET_ADDRESS.getType(), "STREET_ADDRESS");
         m.put(FilterType.SURNAME.getType(), "SURNAME");
         m.put(FilterType.TRACKING_NUMBER.getType(), "TRACKING_NUMBER");
@@ -373,13 +372,6 @@ public final class StarterPolicyGenerator {
             s.setStrategy("REDACT");
             f.setStateFilterStrategies(redact(s));
             id.setState(f);
-        });
-        m.put(FilterType.STATE_ABBREVIATION.getType(), id -> {
-            final StateAbbreviation f = new StateAbbreviation();
-            final StateAbbreviationFilterStrategy s = new StateAbbreviationFilterStrategy();
-            s.setStrategy("REDACT");
-            f.setStateAbbreviationsFilterStrategies(redact(s));
-            id.setStateAbbreviation(f);
         });
         m.put(FilterType.STREET_ADDRESS.getType(), id -> {
             final StreetAddress f = new StreetAddress();
