@@ -4,7 +4,7 @@ Phinder is a command-line application. Below is a list of all available options.
 
 | Option | Long Option        | Description                                                                            |
 |--------|--------------------|----------------------------------------------------------------------------------------|
-| `-i`   | `--input`          | **Required.** The input file(s) or directories to scan. Repeat for multiple.  |
+| `-i`   | `--input`          | **Required** unless only `--clean` or `--clean-reports` is run. The input file(s) or directories to scan. Repeat for multiple. |
 | `-R`   | `--recursive`      | Recursively traverse subdirectories if directories are provided.                       |
 | `-p`   | `--policy`         | Path to a custom Phileas policy (JSON file).                                           |
 |        | `--emit-policy`    | Write a starter redaction policy covering the entity types found, to the given file. Emits PhiSQL for a `.phisql` file, otherwise JSON. |
@@ -15,8 +15,9 @@ Phinder is a command-line application. Below is a list of all available options.
 |        | `--top`            | How many files to list as candidates for redaction testing. (Default: `20`)            |
 | `-l`   | `--log`            | Enable the scan log using a MongoDB database.                                         |
 | `-s`   | `--skip-unchanged` | Skip scanning files that haven't changed since the last scan log.                      |
-|        | `--clean`          | Truncate the scan log database.                                                        |
-|        | `--mongodb`        | The MongoDB URI for the scan log and report history.                                   |
+|        | `--clean`          | Delete the scan log's recorded paths and hashes. The report history is kept. With `-i`, the scan runs after the log is cleared. |
+|        | `--clean-reports`  | Delete the report history stored in MongoDB.                                           |
+|        | `--mongodb`        | The MongoDB URI for the scan log and report history. Defaults to the `PHINDER_MONGODB_URI` environment variable. Any run with a URI saves its report to the history. |
 |        | `--csv-delimiter`  | Custom CSV delimiter character. (Default: `,`)                                         |
 |        | `--csv-quote`      | Custom CSV quote character. (Default: `"`)                                             |
 | `-h`   | `--help`           | Show the help message and exit.                                                        |

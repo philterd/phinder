@@ -49,9 +49,15 @@ public class ScanLogTest {
         scanLog.addScannedPath("/some/dir");
         assertTrue(scanLog.getScannedPaths().contains("/some/dir"));
 
+        scanLog.saveReport(new PhinderReport());
+
         scanLog.clean();
         assertNull(scanLog.getFileHash(filePath));
         assertTrue(scanLog.getScannedPaths().isEmpty());
+        assertEquals(1, scanLog.getReportCount());
+
+        scanLog.cleanReports();
+        assertEquals(0, scanLog.getReportCount());
     }
 
     @Test

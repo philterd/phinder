@@ -61,10 +61,10 @@ This is a starting point to review, tune, and measure (for example with [Philter
 
 ### Store report history in MongoDB
 
-To store the report history in MongoDB, use the `--mongodb` CLI option:
+To store the report history in MongoDB, use the `--mongodb` CLI option or set the `PHINDER_MONGODB_URI` environment variable:
 
 ```bash
-java -jar target/phinder-1.0.0-SNAPSHOT.jar -i src/test/resources/input.txt --mongodb "mongodb://localhost:27017/phinder"
+java -jar target/phinder-1.0.0-SNAPSHOT.jar -i src/test/resources/input.txt --mongodb "mongodb://localhost:27017"
 ```
 
 For more examples and detailed usage, please refer to the [documentation](http://philterd.github.io/phinder).

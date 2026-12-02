@@ -34,7 +34,7 @@ public class ScanLog implements AutoCloseable {
 
     public ScanLog(String mongoDbUri) {
         if (mongoDbUri == null || mongoDbUri.isEmpty()) {
-            throw new RuntimeException("MongoDB URI is not set. Use --mongodb to specify the URI.");
+            throw new RuntimeException("MongoDB URI is not set. Use --mongodb or set PHINDER_MONGODB_URI.");
         }
 
         ConnectionString connectionString = new ConnectionString(mongoDbUri);
@@ -73,9 +73,14 @@ public class ScanLog implements AutoCloseable {
         );
     }
 
+    /** Deletes the recorded paths and hashes. The report history is kept. */
     public void clean() {
         scannedPathsCollection.deleteMany(new Document());
         fileHashesCollection.deleteMany(new Document());
+    }
+
+    /** Deletes the report history. */
+    public void cleanReports() {
         reportsCollection.deleteMany(new Document());
     }
 

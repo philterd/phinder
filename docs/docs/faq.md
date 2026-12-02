@@ -45,7 +45,7 @@ No. It is a prioritization aid built from the entity types a scan found. It does
 
 ### How can I speed up subsequent scans?
 
-You can use the `--log` and `--skip-unchanged` options. Phinder will maintain a log (in a MongoDB database) of the files it has already scanned and their hashes. On subsequent runs, it will skip files that haven't changed. You must provide the MongoDB connection string via the `PHINDER_MONGODB_URI` environment variable.
+You can use the `--log` and `--skip-unchanged` options. Phinder will maintain a log (in a MongoDB database) of the files it has already scanned and their hashes. On subsequent runs, it will skip files that haven't changed. Give the MongoDB connection string with `--mongodb` or the `PHINDER_MONGODB_URI` environment variable.
 
 ### In what formats are the reports generated?
 

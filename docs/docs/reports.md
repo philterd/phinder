@@ -50,8 +50,10 @@ java -jar phinder.jar -i my_docs/ -R --sort-by risk --min-risk 50 --top 10
 
 ## Report History
 
-If the `--mongodb` option is used, the report will also be stored in the specified MongoDB database.
+Any run given a MongoDB URI, with `--mongodb` or the `PHINDER_MONGODB_URI` environment variable, saves its report to the `reports` collection of the `phinder` database, with a timestamp. This happens whether or not the scan log (`--log` or `--skip-unchanged`) is enabled.
 
 ```bash
-java -jar target/phinder-1.0.0-SNAPSHOT.jar -i src/test/resources/input.txt --mongodb "mongodb://localhost:27017/phinder"
+java -jar target/phinder-1.0.0-SNAPSHOT.jar -i src/test/resources/input.txt --mongodb "mongodb://localhost:27017"
 ```
+
+`--clean` leaves the report history in place. `--clean-reports` deletes it. See [Scan Logging and Skipping](usage.md#scan-logging-and-skipping).

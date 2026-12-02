@@ -129,9 +129,14 @@ public class PhinderIntegrationTest {
         final File inputFile = tempDir.resolve("input.txt").toFile();
         FileUtils.writeStringToFile(inputFile, "test@example.com", StandardCharsets.UTF_8);
 
-        final Phinder phinder = new Phinder();
+        final Phinder phinder = new Phinder() {
+            @Override
+            String environmentMongoDbUri() {
+                return null;
+            }
+        };
         final CommandLine cmd = new CommandLine(phinder);
-        // Using --log without --mongodb should return exit code 1
+        // Using --log without --mongodb or PHINDER_MONGODB_URI should return exit code 1
         final int exitCode = cmd.execute("-i", inputFile.getAbsolutePath(), "--log");
 
         assertEquals(1, exitCode);

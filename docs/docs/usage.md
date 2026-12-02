@@ -58,15 +58,19 @@ To speed up subsequent scans, Phinder can maintain a log of scanned files and th
 
 ### MongoDB Configuration
 
-To use the scan log, you must provide a MongoDB connection string via the `PHINDER_MONGODB_URI` environment variable:
+Give the MongoDB connection string with `--mongodb`, or set it in the `PHINDER_MONGODB_URI` environment variable. `--mongodb` takes precedence when both are set. Phinder stores its data in a database named `phinder`.
 
 ```bash
 export PHINDER_MONGODB_URI="mongodb://localhost:27017"
 ```
 
+The examples below assume the variable is set. Setting it keeps credentials in the connection string out of the command line.
+
+Any run with a MongoDB URI, from either source, also saves its report to the report history, whether or not the scan log is enabled. See [Report History](reports.md#report-history).
+
 ### Generating a Scan Log
 
-By default, using `--log` or `--skip-unchanged` will enable the scan log using the MongoDB database specified in `PHINDER_MONGODB_URI`.
+`--log` records each scanned file's path and hash:
 
 ```bash
 java -jar phinder.jar -i /path/to/data --log
@@ -80,16 +84,28 @@ On the next run, use `--skip-unchanged` to skip any file that hasn't changed (ba
 java -jar phinder.jar -i /path/to/data --skip-unchanged
 ```
 
-Phinder will compare the file names and hash values in the MongoDB database to determine if a file can be skipped. The count of skipped files will be included in the reports. A hash is recorded only after a file is scanned successfully, so a file that failed is retried on the next run.
-
-When using the scan log, Phinder also stores a timestamped copy of the scan results in a `reports` collection in the MongoDB database. This allows for historical tracking of scan results.
+Phinder will compare the file names and hash values in the MongoDB database to determine if a file can be skipped. The count of skipped files will be included in the reports. A hash is recorded only after a file is scanned successfully, so a file that failed is retried on the next run. `--skip-unchanged` also records hashes, so it can be used without `--log`.
 
 ### Cleaning the Scan Log
 
-To clear the recorded hashes and paths from the scan log database, use the `--clean` option:
+To clear the recorded hashes and paths, use the `--clean` option:
 
 ```bash
 java -jar phinder.jar --clean
 ```
 
-This will delete the entries in the scan log collections, forcing all files to be re-scanned on the next run with `--skip-unchanged`.
+All files are scanned again on the next run with `--skip-unchanged`. `--clean` does not delete the report history.
+
+With `-i`, Phinder clears the scan log first and then scans the input, recording new hashes:
+
+```bash
+java -jar phinder.jar -i /path/to/data --clean
+```
+
+### Deleting the Report History
+
+To delete every report saved to MongoDB, use `--clean-reports`. The scan log is not changed. Combine it with `--clean` to clear both:
+
+```bash
+java -jar phinder.jar --clean-reports
+```

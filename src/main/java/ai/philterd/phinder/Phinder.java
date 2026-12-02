@@ -48,7 +48,9 @@ import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.tika.Tika;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
+import picocli.CommandLine.Spec;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -72,7 +74,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
         description = "Identifies PII in text using Phileas.")
 public class Phinder implements Callable<Integer> {
 
-    @Option(names = {"-i", "--input"}, description = "The input file(s) or directories (text, Markdown, PDF, Word, Excel, PowerPoint, CSV, RTF, PNG, JPG/JPEG, EML, MSG, or LOG).", required = true)
+    @Option(names = {"-i", "--input"}, description = "The input file(s) or directories (text, Markdown, PDF, Word, Excel, PowerPoint, CSV, RTF, PNG, JPG/JPEG, EML, MSG, or LOG). Required unless only cleaning the scan log or report history.")
     private List<File> inputFiles;
 
     @Option(names = {"-R", "--recursive"}, description = "Recursively traverse directories.")
@@ -108,14 +110,20 @@ public class Phinder implements Callable<Integer> {
     @Option(names = {"-s", "--skip-unchanged"}, description = "Skip scanning files that haven't changed since the last scan log.")
     private boolean skipUnchanged;
 
-    @Option(names = {"--clean"}, description = "Truncate the scan log database.")
+    @Option(names = {"--clean"}, description = "Delete the scan log's recorded paths and hashes. The report history is kept.")
     private boolean clean;
 
-    @Option(names = {"--mongodb"}, description = "The MongoDB URI.")
+    @Option(names = {"--clean-reports"}, description = "Delete the report history stored in MongoDB.")
+    private boolean cleanReports;
+
+    @Option(names = {"--mongodb"}, description = "The MongoDB URI for the scan log and report history. Defaults to the PHINDER_MONGODB_URI environment variable.")
     private String mongoDbUri;
 
     @Option(names = {"--emit-policy"}, description = "Write a starter redaction policy to this file, enabling the entity types found in the scan. Emits PhiSQL when the file ends in .phisql, otherwise JSON. A starting point to tune, not a guarantee.")
     private File emitPolicyFile;
+
+    @Spec
+    private CommandSpec spec;
 
     private PlainTextFilterService filterService;
 
@@ -126,8 +134,39 @@ public class Phinder implements Callable<Integer> {
         System.exit(exitCode);
     }
 
+    static final String MONGODB_URI_ENV = "PHINDER_MONGODB_URI";
+
+    // Package-private so tests can supply the environment.
+    String environmentMongoDbUri() {
+        return System.getenv(MONGODB_URI_ENV);
+    }
+
     @Override
     public Integer call() throws Exception {
+
+        if (mongoDbUri == null || mongoDbUri.isEmpty()) {
+            mongoDbUri = environmentMongoDbUri();
+        }
+
+        final boolean noInput = inputFiles == null || inputFiles.isEmpty();
+
+        if (noInput && !clean && !cleanReports) {
+            throw new CommandLine.ParameterException(spec.commandLine(), "Missing required option: '--input=<inputFiles>'");
+        }
+
+        if (log || skipUnchanged || clean || cleanReports) {
+            if (mongoDbUri == null || mongoDbUri.isEmpty()) {
+                System.err.println("MongoDB URI is required when using --log, --skip-unchanged, --clean, or --clean-reports. Use --mongodb or set " + MONGODB_URI_ENV + ".");
+                return 1;
+            }
+        }
+
+        // With no input there is nothing to scan, so clean and stop. With input, cleaning waits until
+        // the policy, weights, and severities have loaded, so a run that fails on them leaves the database untouched.
+        if (noInput) {
+            cleanDatabase();
+            return 0;
+        }
 
         final Policy policy;
 
@@ -176,19 +215,10 @@ public class Phinder implements Callable<Integer> {
         ScanLog scanLog = null;
 
         if (log || skipUnchanged || clean) {
-            if (mongoDbUri == null || mongoDbUri.isEmpty()) {
-                System.err.println("MongoDB URI is required when using --log, --skip-unchanged, or --clean. Use --mongodb to specify the URI.");
-                return 1;
-            }
             scanLog = new ScanLog(mongoDbUri);
         }
 
         try {
-
-            if (clean) {
-                scanLog.clean();
-                System.out.println("Scan log cleaned.");
-            }
 
             if (weightsFile != null) {
 
@@ -228,6 +258,10 @@ public class Phinder implements Callable<Integer> {
                         report.setSeverity(key, value);
                     }
                 }
+            }
+
+            if (clean || cleanReports) {
+                cleanDatabase();
             }
 
             for (final File inputFile : inputFiles) {
@@ -274,6 +308,19 @@ public class Phinder implements Callable<Integer> {
             }
         }
 
+    }
+
+    private void cleanDatabase() {
+        try (ScanLog cleaner = new ScanLog(mongoDbUri)) {
+            if (clean) {
+                cleaner.clean();
+                System.out.println("Scan log cleaned.");
+            }
+            if (cleanReports) {
+                cleaner.cleanReports();
+                System.out.println("Report history cleaned.");
+            }
+        }
     }
 
     // Visits files one at a time, so millions of files do not have to fit in memory. Returns true if

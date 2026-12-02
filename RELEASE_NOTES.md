@@ -11,6 +11,7 @@ Notable changes to Phinder, most recent first.
 
 ### Fixed
 
+- **The scan log options now work as documented.** The MongoDB URI can be given with the `PHINDER_MONGODB_URI` environment variable as well as `--mongodb`, which takes precedence; the variable was documented but never read. `--clean` runs without `-i`, where it failed before; with `-i`, the scan runs after the log is cleared.
 - **`.xlsx` and `.ppt` files now scan in the packaged jar.** The shaded jar dropped some of Apache POI's service registrations, so these files failed with a text extraction error and any PII in them went unreported.
 - **A missing or incompatible native library no longer stops the scan.** If OCR's native libraries could not be loaded, Phinder exited without writing a report. The affected file now fails with an error on stderr, the scan continues, and the exit code is 1.
 - **Reports now list files that could not be scanned.** Previously these appeared only on stderr and in the exit code, so a report could read as clean with files missing from it. The HTML report shows them first with the reason, the JSON report adds `filesFailed` and `failedFiles`, and the MongoDB report history adds `failed_files`. This covers processing errors, unsupported file types, and missing inputs. Reasons give exception types rather than messages, since a parser's message can quote document text; the full message goes to stderr only.
@@ -23,6 +24,7 @@ Notable changes to Phinder, most recent first.
 
 ### Changed
 
+- **`--clean` no longer deletes the report history.** It clears only the scan log's recorded paths and hashes. The new `--clean-reports` option deletes the report history.
 - **Now built on Phileas 4.5.0 and Java 25** (previously Phileas 3.3.0 and Java 21), and depends on PhiSQL 1.6.0 for the PhiSQL policy output.
 - **`physician-name` and `medical-condition` are no longer detected.** Phileas 4.5.0 removed both filters (the medical-condition filter never detected anything). To find them, supply a `--policy` with a PhEye filter backed by a suitable model.
 - **EIN detection.** Phinder now detects U.S. Employer Identification Numbers (`ein`, format `NN-NNNNNNN`). In Phileas 4.5.0 the SSN filter no longer reports values in that format, so without this they would go unreported. `ein` has a default severity of 5.0, and `--emit-policy` maps it to the PhiSQL `EIN` entity.
