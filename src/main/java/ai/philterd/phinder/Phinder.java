@@ -608,6 +608,44 @@ public class Phinder implements Callable<Integer> {
         ein.setEinFilterStrategies(Collections.singletonList(einFilterStrategy));
         identifiers.setEin(ein);
 
+        // An ITIN matches on the number's shape alone, so a scan keeps only the ranges the IRS issues,
+        // which roughly halves how often an arbitrary nine-digit number counts.
+        final Itin itin = new Itin();
+        final ItinFilterStrategy itinFilterStrategy = new ItinFilterStrategy();
+        itinFilterStrategy.setStrategy("REDACT");
+        itin.setItinFilterStrategies(Collections.singletonList(itinFilterStrategy));
+        itin.setOnlyValidRanges(true);
+        identifiers.setItin(itin);
+
+        // These count only with a fixed format (MBI, a device UDI) or after a cue word such as "MRN",
+        // using Phileas's built-in patterns and cue words. Not enabled: NPI and DEA numbers, which
+        // identify providers and match about one in ten arbitrary values in their format (any with a
+        // valid check digit), and Canadian SINs, which match any nine digits that pass the Luhn check,
+        // so an unformatted SSN that passes it would be reported as a SIN.
+        final Mbi mbi = new Mbi();
+        final MbiFilterStrategy mbiFilterStrategy = new MbiFilterStrategy();
+        mbiFilterStrategy.setStrategy("REDACT");
+        mbi.setMbiFilterStrategies(Collections.singletonList(mbiFilterStrategy));
+        identifiers.setMbi(mbi);
+
+        final HealthPlanMemberId healthPlanMemberId = new HealthPlanMemberId();
+        final HealthPlanMemberIdFilterStrategy healthPlanMemberIdFilterStrategy = new HealthPlanMemberIdFilterStrategy();
+        healthPlanMemberIdFilterStrategy.setStrategy("REDACT");
+        healthPlanMemberId.setHealthPlanMemberIdFilterStrategies(Collections.singletonList(healthPlanMemberIdFilterStrategy));
+        identifiers.setHealthPlanMemberId(healthPlanMemberId);
+
+        final MedicalRecordNumber medicalRecordNumber = new MedicalRecordNumber();
+        final MedicalRecordNumberFilterStrategy medicalRecordNumberFilterStrategy = new MedicalRecordNumberFilterStrategy();
+        medicalRecordNumberFilterStrategy.setStrategy("REDACT");
+        medicalRecordNumber.setMedicalRecordNumberFilterStrategies(Collections.singletonList(medicalRecordNumberFilterStrategy));
+        identifiers.setMedicalRecordNumber(medicalRecordNumber);
+
+        final DeviceIdentifier deviceIdentifier = new DeviceIdentifier();
+        final DeviceIdentifierFilterStrategy deviceIdentifierFilterStrategy = new DeviceIdentifierFilterStrategy();
+        deviceIdentifierFilterStrategy.setStrategy("REDACT");
+        deviceIdentifier.setDeviceIdentifierFilterStrategies(Collections.singletonList(deviceIdentifierFilterStrategy));
+        identifiers.setDeviceIdentifier(deviceIdentifier);
+
         final EmailAddress emailAddress = new EmailAddress();
         final EmailAddressFilterStrategy emailAddressFilterStrategy = new EmailAddressFilterStrategy();
         emailAddressFilterStrategy.setStrategy("REDACT");

@@ -51,6 +51,59 @@ public class PhinderIntegrationTest {
     }
 
     @Test
+    public void testDefaultPolicyEnablesNewerIdentifierFilters() throws Exception {
+        final ai.philterd.phileas.policy.Identifiers identifiers = new Phinder().createDefaultPolicy().getIdentifiers();
+
+        assertTrue(identifiers.getItin().isOnlyValidRanges());
+        assertNotNull(identifiers.getMbi());
+        assertNotNull(identifiers.getHealthPlanMemberId());
+        assertNotNull(identifiers.getMedicalRecordNumber());
+        assertNotNull(identifiers.getDeviceIdentifier());
+
+        // Left to a custom policy: provider identifiers, and SINs, which overlap unformatted SSNs.
+        assertNull(identifiers.getNpi());
+        assertNull(identifiers.getDeaNumber());
+        assertNull(identifiers.getCanadaSin());
+    }
+
+    @Test
+    public void testDefaultPolicyFindsNewerIdentifiers() throws Exception {
+        final Phinder phinder = new Phinder();
+
+        // A value found by a cue word gives way to an overlapping phone number, SSN, or other validated
+        // identifier, so these avoid values that also fit one of those formats.
+        assertFound(phinder, "ITIN 912-70-1234 on file.", "itin", "912-70-1234");
+        assertFound(phinder, "Medicare MBI 1EG4-TE5-MK73 on file.", "mbi", "1EG4-TE5-MK73");
+        assertFound(phinder, "Member ID XJ44172A3 on file.", "health-plan-member-id", "XJ44172A3");
+        assertFound(phinder, "MRN 00A12345 on file.", "medical-record-number", "00A12345");
+        assertFound(phinder, "Pump S/N PX77319B2 on file.", "device-identifier", "PX77319B2");
+    }
+
+    @Test
+    public void testDefaultPolicySkipsUnissuedItinAndUnlistedTypes() throws Exception {
+        final Phinder phinder = new Phinder();
+
+        // 93 in the fourth and fifth digits is an adoption number (ATIN), not an issued ITIN range.
+        assertNotFound(phinder, "Ref 912-93-1234 on file.", "itin");
+        // Passes the Luhn check, so it would also match as a Canadian SIN, which is not in the default policy.
+        assertFound(phinder, "SSN 123456782 on file.", "ssn", "123456782");
+        // A valid NPI check digit, but the NPI filter is not in the default policy.
+        assertNotFound(phinder, "Provider NPI 1234567893 on file.", "npi");
+    }
+
+    private static void assertFound(final Phinder phinder, final String text, final String type, final String value) throws Exception {
+        final List<Span> spans = phinder.findPii(text);
+        assertTrue(spans.stream().anyMatch(s -> s.getFilterType().getType().equals(type) && s.getText().equals(value)),
+                "Expected " + type + " '" + value + "' in: " + text + ", got " + spans);
+    }
+
+    private static void assertNotFound(final Phinder phinder, final String text, final String type) throws Exception {
+        final List<Span> spans = phinder.findPii(text);
+        assertTrue(spans.stream().noneMatch(s -> s.getFilterType().getType().equals(type)),
+                "Expected no " + type + " in: " + text + ", got " + spans);
+    }
+
+    @Test
     public void testCliHelp() {
         final Phinder phinder = new Phinder();
         final CommandLine cmd = new CommandLine(phinder);

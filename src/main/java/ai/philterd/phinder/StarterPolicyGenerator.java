@@ -42,9 +42,11 @@ import java.util.TreeSet;
  * (identity comes from the file name, so no policy name is written into the document).
  *
  * <p>The per-type construction mirrors {@link Phinder#createDefaultPolicy()}; the difference is that
- * only the detected types are enabled rather than all of them. Types Phinder can detect only with a
- * supplied custom policy (for example a custom identifier, a section, or a PhEye {@code person}
- * block) have no direct mapping here and are reported as skipped.
+ * only the detected types are enabled rather than all of them, each with Phileas's default settings.
+ * NPI, DEA, and Canadian SIN numbers, which the default scan policy leaves off, are supported here,
+ * so a scan run with a custom policy that finds them produces a policy that redacts them. Types that need
+ * configuration a starter policy cannot guess (a custom identifier, a section, or a PhEye
+ * {@code person} block) have no direct mapping here and are reported as skipped.
  */
 public final class StarterPolicyGenerator {
 
@@ -191,6 +193,14 @@ public final class StarterPolicyGenerator {
         m.put(FilterType.DATE.getType(), "DATE");
         m.put(FilterType.DRIVERS_LICENSE_NUMBER.getType(), "DRIVERS_LICENSE");
         m.put(FilterType.EIN.getType(), "EIN");
+        m.put(FilterType.ITIN.getType(), "ITIN");
+        m.put(FilterType.CANADA_SIN.getType(), "CANADA_SIN");
+        m.put(FilterType.NPI.getType(), "NPI");
+        m.put(FilterType.DEA_NUMBER.getType(), "DEA_NUMBER");
+        m.put(FilterType.MBI.getType(), "MBI");
+        m.put(FilterType.HEALTH_PLAN_MEMBER_ID.getType(), "HEALTH_PLAN_MEMBER_ID");
+        m.put(FilterType.DEVICE_IDENTIFIER.getType(), "DEVICE_IDENTIFIER");
+        m.put(FilterType.MEDICAL_RECORD_NUMBER.getType(), "MEDICAL_RECORD_NUMBER");
         m.put(FilterType.EMAIL_ADDRESS.getType(), "EMAIL_ADDRESS");
         m.put(FilterType.FIRST_NAME.getType(), "FIRST_NAME");
         m.put(FilterType.HOSPITAL.getType(), "HOSPITAL");
@@ -285,6 +295,62 @@ public final class StarterPolicyGenerator {
             s.setStrategy("REDACT");
             f.setDriversLicenseFilterStrategies(redact(s));
             id.setDriversLicense(f);
+        });
+        m.put(FilterType.ITIN.getType(), id -> {
+            final Itin f = new Itin();
+            final ItinFilterStrategy s = new ItinFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setItinFilterStrategies(redact(s));
+            id.setItin(f);
+        });
+        m.put(FilterType.CANADA_SIN.getType(), id -> {
+            final CanadaSin f = new CanadaSin();
+            final CanadaSinFilterStrategy s = new CanadaSinFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setCanadaSinFilterStrategies(redact(s));
+            id.setCanadaSin(f);
+        });
+        m.put(FilterType.NPI.getType(), id -> {
+            final Npi f = new Npi();
+            final NpiFilterStrategy s = new NpiFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setNpiFilterStrategies(redact(s));
+            id.setNpi(f);
+        });
+        m.put(FilterType.DEA_NUMBER.getType(), id -> {
+            final DeaNumber f = new DeaNumber();
+            final DeaNumberFilterStrategy s = new DeaNumberFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setDeaNumberFilterStrategies(redact(s));
+            id.setDeaNumber(f);
+        });
+        m.put(FilterType.MBI.getType(), id -> {
+            final Mbi f = new Mbi();
+            final MbiFilterStrategy s = new MbiFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setMbiFilterStrategies(redact(s));
+            id.setMbi(f);
+        });
+        m.put(FilterType.HEALTH_PLAN_MEMBER_ID.getType(), id -> {
+            final HealthPlanMemberId f = new HealthPlanMemberId();
+            final HealthPlanMemberIdFilterStrategy s = new HealthPlanMemberIdFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setHealthPlanMemberIdFilterStrategies(redact(s));
+            id.setHealthPlanMemberId(f);
+        });
+        m.put(FilterType.DEVICE_IDENTIFIER.getType(), id -> {
+            final DeviceIdentifier f = new DeviceIdentifier();
+            final DeviceIdentifierFilterStrategy s = new DeviceIdentifierFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setDeviceIdentifierFilterStrategies(redact(s));
+            id.setDeviceIdentifier(f);
+        });
+        m.put(FilterType.MEDICAL_RECORD_NUMBER.getType(), id -> {
+            final MedicalRecordNumber f = new MedicalRecordNumber();
+            final MedicalRecordNumberFilterStrategy s = new MedicalRecordNumberFilterStrategy();
+            s.setStrategy("REDACT");
+            f.setMedicalRecordNumberFilterStrategies(redact(s));
+            id.setMedicalRecordNumber(f);
         });
         m.put(FilterType.EIN.getType(), id -> {
             final Ein f = new Ein();

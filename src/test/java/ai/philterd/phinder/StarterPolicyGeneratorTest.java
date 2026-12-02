@@ -81,7 +81,7 @@ public class StarterPolicyGeneratorTest {
 
     @Test
     public void everySupportedTypeBuildsExactlyOneIdentifierAndRoundTrips() throws Exception {
-        // The 29-way mapping is where a wiring mistake is most likely, so exercise every supported
+        // The per-type mapping is where a wiring mistake is most likely, so exercise every supported
         // type: generating from a single type must enable just that type and set exactly one
         // identifier on a policy that round-trips through JSON.
         for (final String type : StarterPolicyGenerator.supportedTypes()) {
@@ -98,11 +98,13 @@ public class StarterPolicyGeneratorTest {
 
     @Test
     public void supportedTypesMatchThePhinderDetectableSet() {
-        // Guards against a forgotten or stray type relative to what Phinder's default policy detects.
+        // Guards against a forgotten or stray type relative to what Phinder detects with its default
+        // policy, plus canada-sin, npi, and dea-number, which a custom policy can enable.
         final Set<String> expected = Set.of(
-                "age", "bank-routing-number", "bitcoin-address", "city", "county", "credit-card",
-                "currency", "date", "drivers-license-number", "ein", "email-address", "first-name",
-                "hospital", "iban-code", "ip-address", "mac-address",
+                "age", "bank-routing-number", "bitcoin-address", "canada-sin", "city", "county", "credit-card",
+                "currency", "date", "dea-number", "device-identifier", "drivers-license-number", "ein",
+                "email-address", "first-name", "health-plan-member-id", "hospital", "iban-code", "ip-address",
+                "itin", "mac-address", "mbi", "medical-record-number", "npi",
                 "passport-number", "phone-number", "phone-number-extension",
                 "ssn", "state", "street-address", "surname",
                 "tracking-number", "url", "vin", "zip-code");
@@ -140,6 +142,18 @@ public class StarterPolicyGeneratorTest {
         final Policy loaded = new Gson().fromJson(compiled.toJsonString(), Policy.class);
         assertNotNull(loaded.getIdentifiers().getEmailAddress());
         assertNotNull(loaded.getIdentifiers().getSsn());
+    }
+
+    @Test
+    public void phiSqlForEverySupportedTypeCompiles() throws Exception {
+        // Each PhiSQL entity name must be one the compiler knows, and must compile to its own identifier.
+        final StarterPolicyGenerator.PhiSqlResult result =
+                StarterPolicyGenerator.generatePhiSql(List.copyOf(StarterPolicyGenerator.supportedTypes()));
+        assertEquals(StarterPolicyGenerator.supportedTypes(), result.getEnabledTypes());
+
+        final CompileResult compiled = new Compiler().compile(result.getPhiSql());
+        final Policy loaded = new Gson().fromJson(compiled.toJsonString(), Policy.class);
+        assertEquals(StarterPolicyGenerator.supportedTypes().size(), countSetIdentifiers(loaded.getIdentifiers()));
     }
 
     @Test

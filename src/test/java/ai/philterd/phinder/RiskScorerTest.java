@@ -45,6 +45,28 @@ public class RiskScorerTest {
     }
 
     @Test
+    public void testEveryFilterTypeIsListedExplicitly() {
+        // Falling back to the default severity would rank a new identifier type with a city name, so a
+        // type added to Phileas fails here until it is given a deliberate severity.
+        for (final FilterType filterType : FilterType.values()) {
+            assertTrue(RiskScorer.defaultSeverities().containsKey(filterType.getType()),
+                    filterType.getType() + " has no severity in the default table");
+        }
+    }
+
+    @Test
+    public void testNewerIdentifierTypeSeverities() {
+        assertEquals(10.0, RiskScorer.defaultSeverity("itin"));
+        assertEquals(10.0, RiskScorer.defaultSeverity("canada-sin"));
+        assertEquals(10.0, RiskScorer.defaultSeverity("mbi"));
+        assertEquals(8.0, RiskScorer.defaultSeverity("dea-number"));
+        assertEquals(8.0, RiskScorer.defaultSeverity("health-plan-member-id"));
+        assertEquals(8.0, RiskScorer.defaultSeverity("medical-record-number"));
+        assertEquals(5.0, RiskScorer.defaultSeverity("device-identifier"));
+        assertEquals(3.0, RiskScorer.defaultSeverity("npi"));
+    }
+
+    @Test
     public void testUnknownTypeUsesTheDefaultSeverity() {
         assertEquals(RiskScorer.DEFAULT_SEVERITY, RiskScorer.defaultSeverity("not-a-real-type"));
     }

@@ -192,9 +192,16 @@ public final class RiskScorer {
         m.put(FilterType.IBAN_CODE.getType(), CRITICAL);
         m.put(FilterType.PASSPORT_NUMBER.getType(), CRITICAL);
         m.put(FilterType.DRIVERS_LICENSE_NUMBER.getType(), CRITICAL);
+        m.put(FilterType.ITIN.getType(), CRITICAL);
+        m.put(FilterType.CANADA_SIN.getType(), CRITICAL);
+        m.put(FilterType.MBI.getType(), CRITICAL);
 
         // Sensitive enough to identify or harm a person with little other context.
         m.put(FilterType.BITCOIN_ADDRESS.getType(), HIGH);
+        m.put(FilterType.DEA_NUMBER.getType(), HIGH);
+        // Found only after a cue word, so a match is less certain than one in a fixed format such as an MBI.
+        m.put(FilterType.HEALTH_PLAN_MEMBER_ID.getType(), HIGH);
+        m.put(FilterType.MEDICAL_RECORD_NUMBER.getType(), HIGH);
 
         // Contact or quasi-identifying detail; identifying in combination.
         m.put(FilterType.EIN.getType(), ELEVATED);
@@ -205,6 +212,7 @@ public final class RiskScorer {
         m.put(FilterType.PERSON.getType(), ELEVATED);
         m.put(FilterType.PH_EYE.getType(), ELEVATED);
         m.put(FilterType.VIN.getType(), ELEVATED);
+        m.put(FilterType.DEVICE_IDENTIFIER.getType(), ELEVATED);
 
         // Narrows a population but rarely identifies anyone alone.
         m.put(FilterType.FIRST_NAME.getType(), MODERATE);
@@ -212,6 +220,8 @@ public final class RiskScorer {
         m.put(FilterType.AGE.getType(), MODERATE);
         m.put(FilterType.IP_ADDRESS.getType(), MODERATE);
         m.put(FilterType.CUSTOM_DICTIONARY.getType(), MODERATE);
+        // Identifies a provider, not a patient, and is published in the CMS NPI registry.
+        m.put(FilterType.NPI.getType(), MODERATE);
 
         // Weakly identifying, or identifying only alongside much more specific data.
         m.put(FilterType.DATE.getType(), LOW);

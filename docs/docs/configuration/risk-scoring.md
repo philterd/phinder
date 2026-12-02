@@ -36,10 +36,10 @@ Severities are ordinal judgements about how much damage one leaked value does, n
 
 | Severity | Entity types |
 |----------|--------------|
-| 10.0 | `bank-routing-number`, `credit-card`, `drivers-license-number`, `iban-code`, `passport-number`, `ssn` |
-| 8.0 | `bitcoin-address` |
-| 5.0 | `ein`, `email-address`, `id`, `person`, `pheye`, `phone-number`, `street-address`, `vin` |
-| 3.0 | `age`, `custom-dictionary`, `first-name`, `ip-address`, `surname` |
+| 10.0 | `bank-routing-number`, `canada-sin`, `credit-card`, `drivers-license-number`, `iban-code`, `itin`, `mbi`, `passport-number`, `ssn` |
+| 8.0 | `bitcoin-address`, `dea-number`, `health-plan-member-id`, `medical-record-number` |
+| 5.0 | `device-identifier`, `ein`, `email-address`, `id`, `person`, `pheye`, `phone-number`, `street-address`, `vin` |
+| 3.0 | `age`, `custom-dictionary`, `first-name`, `ip-address`, `npi`, `surname` |
 | 2.0 | `date`, `hospital`, `mac-address`, `phone-number-extension`, `tracking-number`, `zip-code` |
 | 1.0 | `city`, `county`, `currency`, `other`, `section`, `state`, `url` |
 
